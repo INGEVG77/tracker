@@ -151,6 +151,7 @@ th { font-weight: 600; color: var(--text-muted); font-size: 0.75rem; text-transf
             <option value="off">Off Day</option>
             <option value="remote">Remote / 3h Study</option>
           </select>
+          <button class="btn" id="addSessionBtn" style="margin-left:0.5rem;">+ Add Session</button>
         </div>
       </div>
     </div>
@@ -448,40 +449,50 @@ function renderToday() {
   const container = document.getElementById('todaySessions');
   container.innerHTML = '';
 
-  template.forEach((slot, idx) => {
-    const matchingActivity = state.activities
-      .filter(a => a.priority === slot.activityPriority)
-      .sort((a, b) => a.priority - b.priority)[0] || state.activities[0];
+  // Prefer saved sessions; fall back to template
+  let sessionsToRender = (log.sessions && log.sessions.length > 0) ? log.sessions : null;
 
-    const existing = (log.sessions || []).find(s => s.slotIndex === idx) || {};
-    const minutes = existing.minutes ?? matchingActivity?.duration ?? 30;
-    const done = existing.done || false;
-    const activityId = existing.activityId || matchingActivity?.id;
+  if (!sessionsToRender) {
+    sessionsToRender = template.map((slot, idx) => {
+      const matchingActivity = state.activities
+        .filter(a => a.priority === slot.activityPriority)
+        .sort((a, b) => a.priority - b.priority)[0] || state.activities[0];
+      return {
+        slotIndex: idx,
+        slotName: slot.slot,
+        activityId: matchingActivity?.id,
+        minutes: matchingActivity?.duration ?? 30,
+        done: false,
+        note: slot.note || ''
+      };
+    });
+  }
 
-    const act = getActivity(activityId) || matchingActivity;
+  sessionsToRender.forEach((session, idx) => {
+    const act = getActivity(session.activityId) || state.activities[0];
     if (!act) return;
 
     const div = document.createElement('div');
     div.className = 'card activity-card ' + getPriorityClass(act.priority);
     div.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-        <div>
+        <div style="flex:1;">
           <span class="priority-badge">P${act.priority}</span>
-          <strong style="margin-left:0.5rem;">${slot.slot}</strong>
+          <strong style="margin-left:0.5rem;">${session.slotName || 'Session'}</strong>
           <div style="margin-top:0.25rem; font-weight:600;">${act.name}</div>
-          <div style="font-size:0.8rem; color:var(--text-muted);">${slot.note || act.notes || ''}</div>
+          <div style="font-size:0.8rem; color:var(--text-muted);">${session.note || act.notes || ''}</div>
         </div>
-        <div style="text-align:right;">
-          <label style="font-size:0.75rem; color:var(--text-muted);">Activity</label>
-          <select class="session-activity" data-idx="${idx}" style="display:block; margin-top:0.25rem; max-width:180px;">
-            ${state.activities.map(a => `<option value="${a.id}" ${a.id === activityId ? 'selected' : ''}>${a.name}</option>`).join('')}
+        <div style="text-align:right; display:flex; flex-direction:column; gap:0.35rem; align-items:flex-end;">
+          <select class="session-activity" data-idx="${idx}" style="max-width:180px;">
+            ${state.activities.map(a => `<option value="${a.id}" ${a.id == session.activityId ? 'selected' : ''}>${a.name}</option>`).join('')}
           </select>
+          <button class="btn btn-danger remove-session" data-idx="${idx}" style="padding:0.2rem 0.5rem; font-size:0.75rem;">Remove</button>
         </div>
       </div>
       <div class="session-item" style="margin-top:0.75rem; background:transparent; padding:0;">
-        <input type="checkbox" class="session-done" data-idx="${idx}" ${done ? 'checked' : ''}>
+        <input type="checkbox" class="session-done" data-idx="${idx}" ${session.done ? 'checked' : ''}>
         <span>Done</span>
-        <input type="number" class="session-minutes" data-idx="${idx}" value="${minutes}" min="0" max="180" style="margin-left:auto;">
+        <input type="number" class="session-minutes" data-idx="${idx}" value="${session.minutes || 30}" min="0" max="180" style="margin-left:auto;">
         <span>min</span>
       </div>
     `;
@@ -491,8 +502,42 @@ function renderToday() {
   container.querySelectorAll('.session-done, .session-minutes, .session-activity').forEach(el => {
     el.addEventListener('change', saveTodayLog);
   });
+  container.querySelectorAll('.remove-session').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      removeSession(parseInt(e.target.dataset.idx));
+    });
+  });
 
   updateTodayStats();
+}
+
+function removeSession(idx) {
+  const date = todayKey();
+  if (!state.logs[date] || !state.logs[date].sessions) return;
+  state.logs[date].sessions.splice(idx, 1);
+  saveState();
+  renderToday();
+}
+
+function addSession() {
+  const date = todayKey();
+  const dayType = document.getElementById('dayType').value;
+  if (!state.logs[date]) {
+    state.logs[date] = { dayType, sessions: [] };
+  }
+  // Ensure current view is saved first
+  saveTodayLog();
+  const defaultAct = state.activities.find(a => a.priority === 1) || state.activities[0];
+  state.logs[date].sessions.push({
+    slotIndex: state.logs[date].sessions.length,
+    slotName: 'Extra Session',
+    activityId: defaultAct ? defaultAct.id : null,
+    minutes: defaultAct ? defaultAct.duration : 30,
+    done: false,
+    note: ''
+  });
+  saveState();
+  renderToday();
 }
 
 function saveTodayLog() {
@@ -503,7 +548,15 @@ function saveTodayLog() {
     const done = card.querySelector('.session-done').checked;
     const minutes = parseInt(card.querySelector('.session-minutes').value) || 0;
     const activityId = parseInt(card.querySelector('.session-activity').value);
-    sessions.push({ slotIndex: idx, activityId, minutes, done });
+    const slotName = card.querySelector('strong')?.textContent || 'Session';
+    sessions.push({ 
+      slotIndex: idx, 
+      slotName, 
+      activityId, 
+      minutes, 
+      done,
+      note: ''
+    });
   });
   state.logs[date] = { dayType, sessions };
   saveState();
@@ -678,9 +731,13 @@ document.getElementById('dayType').addEventListener('change', () => {
   const date = todayKey();
   if (!state.logs[date]) state.logs[date] = { sessions: [] };
   state.logs[date].dayType = document.getElementById('dayType').value;
+  // Reset sessions to new template when day type changes
+  state.logs[date].sessions = [];
   saveState();
   renderToday();
 });
+
+document.getElementById('addSessionBtn').addEventListener('click', addSession);
 
 document.getElementById('addActivityBtn').addEventListener('click', () => openModal());
 document.getElementById('cancelModal').addEventListener('click', closeModal);
