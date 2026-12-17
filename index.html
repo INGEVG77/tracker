@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shift Study System</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f8fafc;
+  --card: #ffffff;
+  --text: #1e2937;
+  --text-muted: #64748b;
+  --primary: #3b82f6;
+  --primary-dark: #1d4ed8;
+  --border: #e2e8f0;
+  --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --p1: #10b981;
+  --p2: #f59e0b;
+  --p3: #f97316;
+  --p4: #8b5cf6;
+  --p5: #06b6d4;
+  --success: #10b981;
+  --danger: #ef4444;
+}
+[data-theme="dark"] {
+  --bg: #0f172a;
+  --card: #1e2937;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --primary: #60a5fa;
+  --primary-dark: #3b82f6;
+  --border: #334155;
+  --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.3);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  transition: background 0.3s, color 0.3s;
+}
+.app { max-width: 1200px; margin: 0 auto; padding: 1rem; }
+header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border);
+}
+h1 { font-size: 1.5rem; font-weight: 700; }
+nav { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+nav button, .btn {
+  padding: 0.5rem 1rem; border: none; border-radius: 8px; cursor: pointer;
+  font-weight: 500; font-size: 0.875rem; transition: all 0.2s;
+  background: var(--card); color: var(--text); border: 1px solid var(--border);
+}
+nav button.active, .btn-primary { background: var(--primary); color: white; border-color: var(--primary); }
+nav button:hover, .btn:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+.theme-toggle { background: transparent; border: 1px solid var(--border); padding: 0.5rem; border-radius: 8px; cursor: pointer; }
+.card {
+  background: var(--card); border-radius: 12px; padding: 1.25rem;
+  box-shadow: var(--shadow); border: 1px solid var(--border); margin-bottom: 1rem;
+}
+.grid { display: grid; gap: 1rem; }
+.grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.activity-card {
+  border-left: 4px solid var(--p5); position: relative;
+}
+.activity-card.p1 { border-left-color: var(--p1); }
+.activity-card.p2 { border-left-color: var(--p2); }
+.activity-card.p3 { border-left-color: var(--p3); }
+.activity-card.p4 { border-left-color: var(--p4); }
+.priority-badge {
+  display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px;
+  font-size: 0.7rem; font-weight: 600; color: white;
+}
+.p1 .priority-badge { background: var(--p1); }
+.p2 .priority-badge { background: var(--p2); }
+.p3 .priority-badge { background: var(--p3); }
+.p4 .priority-badge { background: var(--p4); }
+.p5 .priority-badge { background: var(--p5); }
+.session-item {
+  display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem;
+  background: var(--bg); border-radius: 8px; margin-bottom: 0.5rem;
+}
+.session-item input[type="checkbox"] { width: 1.2rem; height: 1.2rem; accent-color: var(--primary); }
+.session-item input[type="number"] { width: 70px; padding: 0.25rem; border: 1px solid var(--border); border-radius: 4px; background: var(--card); color: var(--text); }
+.progress-bar { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; margin-top: 0.5rem; }
+.progress-fill { height: 100%; background: var(--primary); transition: width 0.3s; }
+.form-group { margin-bottom: 1rem; }
+.form-group label { display: block; font-weight: 500; margin-bottom: 0.25rem; font-size: 0.875rem; }
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%; padding: 0.5rem; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--card); color: var(--text); font-family: inherit;
+}
+.actions { display: flex; gap: 0.5rem; margin-top: 1rem; flex-wrap: wrap; }
+.btn-danger { background: var(--danger); color: white; }
+.btn-success { background: var(--success); color: white; }
+.modal {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center;
+  z-index: 1000; padding: 1rem;
+}
+.modal-content { background: var(--card); border-radius: 12px; padding: 1.5rem; width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; }
+.hidden { display: none !important; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.stat-card { text-align: center; }
+.stat-value { font-size: 1.75rem; font-weight: 700; color: var(--primary); }
+.stat-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.cycle-week { padding: 1rem; border-radius: 8px; background: var(--bg); margin-bottom: 0.5rem; }
+.filter-row { display: flex; gap: 1rem; flex-wrap: wrap; align-items: end; margin-bottom: 1rem; }
+.filter-row .form-group { margin-bottom: 0; flex: 1; min-width: 140px; }
+table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+th, td { padding: 0.6rem; text-align: left; border-bottom: 1px solid var(--border); }
+th { font-weight: 600; color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; }
+.activity-row:hover { background: var(--bg); }
+@media (max-width: 640px) {
+  header { flex-direction: column; gap: 1rem; align-items: stretch; }
+  nav { justify-content: center; }
+  .filter-row { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Shift Study System</h1>
+    <div style="display:flex; gap:0.5rem; align-items:center;">
+      <nav>
+        <button class="nav-btn active" data-view="today">Today</button>
+        <button class="nav-btn" data-view="activities">Activities</button>
+        <button class="nav-btn" data-view="progress">Progress</button>
+        <button class="nav-btn" data-view="cycle">Cycle</button>
+      </nav>
+      <button class="theme-toggle" id="themeToggle" title="Toggle theme">🌙</button>
+    </div>
+  </header>
+
+  <!-- TODAY VIEW -->
+  <section id="view-today" class="view">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+        <div>
+          <h2 style="margin-bottom:0.5rem;">Today's Plan</h2>
+          <p style="color:var(--text-muted); font-size:0.875rem;" id="todayDate"></p>
+        </div>
+        <div>
+          <label for="dayType" style="font-size:0.875rem; font-weight:500;">Day Type</label>
+          <select id="dayType" style="margin-left:0.5rem; padding:0.4rem 0.75rem; border-radius:6px; border:1px solid var(--border); background:var(--card); color:var(--text);">
+            <option value="morning">Morning Shift (6AM–2PM)</option>
+            <option value="afternoon">Afternoon Shift (2PM–10PM)</option>
+            <option value="night" selected>Night Shift (10PM–6AM)</option>
+            <option value="off">Off Day</option>
+            <option value="remote">Remote / 3h Study</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div id="todaySessions" class="grid"></div>
+
+    <div class="card" style="margin-top:1rem;">
+      <h3>Today's Totals</h3>
+      <div class="stats" id="todayStats"></div>
+      <div class="progress-bar"><div class="progress-fill" id="todayProgress" style="width:0%"></div></div>
+      <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.5rem;" id="todayProgressLabel">0 / target minutes</p>
+    </div>
+  </section>
+
+  <!-- ACTIVITIES VIEW -->
+  <section id="view-activities" class="view hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+      <h2>Manage Activities</h2>
+      <button class="btn btn-primary" id="addActivityBtn">+ Add Activity</button>
+    </div>
+    <div id="activitiesList" class="grid"></div>
+  </section>
+
+  <!-- PROGRESS VIEW -->
+  <section id="view-progress" class="view hidden">
+    <h2 style="margin-bottom:1rem;">Progress</h2>
+
+    <div class="card">
+      <h3>Date Range</h3>
+      <div class="filter-row">
+        <div class="form-group">
+          <label>From</label>
+          <input type="date" id="filterFrom">
+        </div>
+        <div class="form-group">
+          <label>To</label>
+          <input type="date" id="filterTo">
+        </div>
+        <div class="form-group">
+          <label>&nbsp;</label>
+          <button class="btn" id="applyFilter">Apply Filter</button>
+        </div>
+        <div class="form-group">
+          <label>&nbsp;</label>
+          <button class="btn" id="thisWeekBtn">This Week</button>
+        </div>
+        <div class="form-group">
+          <label>&nbsp;</label>
+          <button class="btn" id="last30Btn">Last 30 Days</button>
+        </div>
+      </div>
+      <div class="stats" id="filteredStats"></div>
+    </div>
+
+    <div class="card">
+      <h3>Time per Activity</h3>
+      <div style="overflow-x:auto;">
+        <table id="activityStatsTable">
+          <thead>
+            <tr>
+              <th>Activity</th>
+              <th>Priority</th>
+              <th>Times Done</th>
+              <th>Total Minutes</th>
+              <th>Avg / Session</th>
+              <th>% of Total</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Weekly Summary</h3>
+      <div id="weeklySummary"></div>
+    </div>
+
+    <div class="card">
+      <h3>Backup & Restore</h3>
+      <p style="font-size:0.875rem; color:var(--text-muted); margin-bottom:1rem;">
+        Clearing “Cookies and site data” will erase your progress. Export regularly as a backup.
+      </p>
+      <div class="actions">
+        <button class="btn btn-success" id="exportBtn">Export Data (JSON)</button>
+        <label class="btn" style="cursor:pointer;">
+          Import Data
+          <input type="file" id="importFile" accept=".json" style="display:none;">
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- CYCLE VIEW -->
+  <section id="view-cycle" class="view hidden">
+    <h2 style="margin-bottom:1rem;">Your Rotating Cycle</h2>
+    <div class="card">
+      <div class="cycle-week"><strong>Week 1</strong> — Morning shifts (Tue–Mon). Off Tue + Wed next.</div>
+      <div class="cycle-week"><strong>Week 2</strong> — Afternoon shifts (Thu–Tue). Off Wed + Thu, then Night starts Friday.</div>
+      <div class="cycle-week" style="border-left:4px solid var(--p3);"><strong>Week 3</strong> — Night shifts (Fri night → Thu night / Fri morning). Protect sleep. <em>(You’re here)</em></div>
+      <div class="cycle-week"><strong>Week 4</strong> — Transition / mostly off (Fri 6AM → next Tue 6AM). Lighter study, recovery.</div>
+      <p style="margin-top:1rem; color:var(--text-muted); font-size:0.875rem;">
+        Pick the matching day type each day. The system suggests activities based on your current list and priorities.
+      </p>
+    </div>
+    <div class="card">
+      <h3>Tips for Night Week</h3>
+      <ul style="padding-left:1.25rem; color:var(--text-muted);">
+        <li>Keep sessions short. Quality over quantity.</li>
+        <li>Do speech exercises before the shift when possible.</li>
+        <li>Prioritize sleep after the night shift ends.</li>
+        <li>Lower daily targets are fine — consistency still wins.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<!-- Activity Modal -->
+<div id="activityModal" class="modal hidden">
+  <div class="modal-content">
+    <h3 id="modalTitle">Add Activity</h3>
+    <form id="activityForm">
+      <input type="hidden" id="activityId">
+      <div class="form-group">
+        <label>Name / Label</label>
+        <input type="text" id="activityName" required placeholder="e.g. AWS Practitioner Study">
+      </div>
+      <div class="form-group">
+        <label>Priority (1 = highest)</label>
+        <input type="number" id="activityPriority" min="1" max="10" value="5" required>
+      </div>
+      <div class="form-group">
+        <label>Suggested Duration (minutes)</label>
+        <input type="number" id="activityDuration" min="5" max="180" value="30" required>
+      </div>
+      <div class="form-group">
+        <label>Frequency / Periodicity</label>
+        <select id="activityFrequency">
+          <option value="Daily">Daily</option>
+          <option value="Most days">Most days (5–6×/week)</option>
+          <option value="2-3x/week">2–3× per week</option>
+          <option value="Weekly">Weekly</option>
+          <option value="Flexible">Flexible</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea id="activityNotes" rows="2" placeholder="Best timing, tips..."></textarea>
+      </div>
+      <div class="actions">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <button type="button" class="btn" id="cancelModal">Cancel</button>
+        <button type="button" class="btn btn-danger hidden" id="deleteActivityBtn">Delete</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+// ===== DATA =====
+const STORAGE_KEY = 'shiftStudySystem_v1';
+
+const DEFAULT_ACTIVITIES = [
+  { id: 1, name: "Articulation / Speech Exercises", priority: 1, duration: 20, frequency: "Daily", notes: "Highest energy time. Foundation for communication." },
+  { id: 2, name: "AWS Practitioner Course Study", priority: 2, duration: 45, frequency: "Daily", notes: "Focused blocks. Notes or practice questions." },
+  { id: 3, name: "Mock Interviews", priority: 3, duration: 35, frequency: "2-3x/week", notes: "Practice speaking under pressure." },
+  { id: 4, name: "Read Aloud + Record Yourself", priority: 4, duration: 20, frequency: "Most days", notes: "Listen back to improve." },
+  { id: 5, name: "Casual English Chat (AI / people)", priority: 5, duration: 20, frequency: "Flexible", notes: "Low pressure. Commute, breaks, evening." }
+];
+
+const DAY_TEMPLATES = {
+  morning: [
+    { slot: "Pre-work / Early", activityPriority: 1, note: "Do while fresh" },
+    { slot: "Commute / Home", activityPriority: 5, note: "Light practice" },
+    { slot: "Work Session 1", activityPriority: 2, note: "Main study block" },
+    { slot: "Work Session 2", activityPriority: 2, note: "Continue or switch" },
+    { slot: "Work Session 3", activityPriority: 4, note: "Short focused" },
+    { slot: "Post-work", activityPriority: 3, note: "If energy allows" }
+  ],
+  afternoon: [
+    { slot: "Morning Home", activityPriority: 1, note: "Best time" },
+    { slot: "Morning Home 2", activityPriority: 2, note: "Dedicated block" },
+    { slot: "Pre-shift", activityPriority: 5, note: "Light" },
+    { slot: "Work Session 1", activityPriority: 2, note: "Main session" },
+    { slot: "Work Session 2", activityPriority: 4, note: "Or mock" },
+    { slot: "Work Session 3", activityPriority: 5, note: "Flexible" }
+  ],
+  night: [
+    { slot: "Before shift", activityPriority: 1, note: "Short" },
+    { slot: "Before shift 2", activityPriority: 2, note: "Quality over quantity" },
+    { slot: "Work Session 1", activityPriority: 2, note: "Only if alert" },
+    { slot: "Work Session 2", activityPriority: 5, note: "Keep light" }
+  ],
+  off: [
+    { slot: "Morning 1", activityPriority: 1, note: "Start strong" },
+    { slot: "Morning 2", activityPriority: 2, note: "Deep work" },
+    { slot: "Midday", activityPriority: 3, note: "Good energy" },
+    { slot: "Afternoon", activityPriority: 4, note: "Practice" },
+    { slot: "Flexible", activityPriority: 5, note: "Social or AI" }
+  ],
+  remote: [
+    { slot: "Morning", activityPriority: 1, note: "Daily foundation" },
+    { slot: "Block 1", activityPriority: 2, note: "Main 3h window" },
+    { slot: "Block 2", activityPriority: 2, note: "Continue or mock" },
+    { slot: "Block 3", activityPriority: 4, note: "Record + review" },
+    { slot: "Flexible", activityPriority: 5, note: "Breaks" }
+  ]
+};
+
+let state = {
+  activities: [],
+  logs: {},
+  theme: 'light'
+};
+
+let currentFilter = { from: null, to: null };
+
+// ===== PERSISTENCE =====
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state.activities = parsed.activities || [...DEFAULT_ACTIVITIES];
+      state.logs = parsed.logs || {};
+      state.theme = parsed.theme || 'light';
+    } else {
+      state.activities = [...DEFAULT_ACTIVITIES];
+    }
+  } catch (e) {
+    state.activities = [...DEFAULT_ACTIVITIES];
+  }
+  applyTheme();
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+// ===== HELPERS =====
+function todayKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function getActivity(id) {
+  return state.activities.find(a => a.id === id);
+}
+
+function getPriorityClass(p) {
+  if (p === 1) return 'p1';
+  if (p === 2) return 'p2';
+  if (p === 3) return 'p3';
+  if (p === 4) return 'p4';
+  return 'p5';
+}
+
+function nextId() {
+  return state.activities.reduce((max, a) => Math.max(max, a.id), 0) + 1;
+}
+
+function formatDate(d) {
+  return d.toISOString().slice(0, 10);
+}
+
+function getLogsInRange(from, to) {
+  const result = [];
+  Object.keys(state.logs).sort().forEach(date => {
+    if ((!from || date >= from) && (!to || date <= to)) {
+      result.push({ date, ...state.logs[date] });
+    }
+  });
+  return result;
+}
+
+// ===== UI =====
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+  document.getElementById('view-' + name).classList.remove('hidden');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`[data-view="${name}"]`).classList.add('active');
+  if (name === 'today') renderToday();
+  if (name === 'activities') renderActivities();
+  if (name === 'progress') renderProgress();
+}
+
+function renderToday() {
+  const date = todayKey();
+  document.getElementById('todayDate').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+  const dayTypeSelect = document.getElementById('dayType');
+  const log = state.logs[date] || { dayType: 'night', sessions: [] };
+  dayTypeSelect.value = log.dayType || 'night';
+
+  const template = DAY_TEMPLATES[dayTypeSelect.value] || DAY_TEMPLATES.night;
+  const container = document.getElementById('todaySessions');
+  container.innerHTML = '';
+
+  template.forEach((slot, idx) => {
+    const matchingActivity = state.activities
+      .filter(a => a.priority === slot.activityPriority)
+      .sort((a, b) => a.priority - b.priority)[0] || state.activities[0];
+
+    const existing = (log.sessions || []).find(s => s.slotIndex === idx) || {};
+    const minutes = existing.minutes ?? matchingActivity?.duration ?? 30;
+    const done = existing.done || false;
+    const activityId = existing.activityId || matchingActivity?.id;
+
+    const act = getActivity(activityId) || matchingActivity;
+    if (!act) return;
+
+    const div = document.createElement('div');
+    div.className = 'card activity-card ' + getPriorityClass(act.priority);
+    div.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+        <div>
+          <span class="priority-badge">P${act.priority}</span>
+          <strong style="margin-left:0.5rem;">${slot.slot}</strong>
+          <div style="margin-top:0.25rem; font-weight:600;">${act.name}</div>
+          <div style="font-size:0.8rem; color:var(--text-muted);">${slot.note || act.notes || ''}</div>
+        </div>
+        <div style="text-align:right;">
+          <label style="font-size:0.75rem; color:var(--text-muted);">Activity</label>
+          <select class="session-activity" data-idx="${idx}" style="display:block; margin-top:0.25rem; max-width:180px;">
+            ${state.activities.map(a => `<option value="${a.id}" ${a.id === activityId ? 'selected' : ''}>${a.name}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="session-item" style="margin-top:0.75rem; background:transparent; padding:0;">
+        <input type="checkbox" class="session-done" data-idx="${idx}" ${done ? 'checked' : ''}>
+        <span>Done</span>
+        <input type="number" class="session-minutes" data-idx="${idx}" value="${minutes}" min="0" max="180" style="margin-left:auto;">
+        <span>min</span>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+
+  container.querySelectorAll('.session-done, .session-minutes, .session-activity').forEach(el => {
+    el.addEventListener('change', saveTodayLog);
+  });
+
+  updateTodayStats();
+}
+
+function saveTodayLog() {
+  const date = todayKey();
+  const dayType = document.getElementById('dayType').value;
+  const sessions = [];
+  document.querySelectorAll('#todaySessions .card').forEach((card, idx) => {
+    const done = card.querySelector('.session-done').checked;
+    const minutes = parseInt(card.querySelector('.session-minutes').value) || 0;
+    const activityId = parseInt(card.querySelector('.session-activity').value);
+    sessions.push({ slotIndex: idx, activityId, minutes, done });
+  });
+  state.logs[date] = { dayType, sessions };
+  saveState();
+  updateTodayStats();
+}
+
+function updateTodayStats() {
+  const date = todayKey();
+  const log = state.logs[date];
+  if (!log) return;
+
+  let total = 0;
+  (log.sessions || []).forEach(s => {
+    if (s.done) total += s.minutes || 0;
+  });
+
+  const target = log.dayType === 'night' ? 90 : log.dayType === 'remote' ? 180 : 150;
+  const pct = Math.min(100, Math.round((total / target) * 100));
+
+  document.getElementById('todayProgress').style.width = pct + '%';
+  document.getElementById('todayProgressLabel').textContent = `${total} / ~${target} minutes`;
+
+  document.getElementById('todayStats').innerHTML = `
+    <div class="stat-card"><div class="stat-value">${total}</div><div class="stat-label">Minutes done</div></div>
+    <div class="stat-card"><div class="stat-value">${(log.sessions || []).filter(s => s.done).length}</div><div class="stat-label">Sessions</div></div>
+    <div class="stat-card"><div class="stat-value">${pct}%</div><div class="stat-label">Of target</div></div>
+  `;
+}
+
+function renderActivities() {
+  const container = document.getElementById('activitiesList');
+  container.innerHTML = '';
+  const sorted = [...state.activities].sort((a, b) => a.priority - b.priority);
+  sorted.forEach(act => {
+    const div = document.createElement('div');
+    div.className = 'card activity-card ' + getPriorityClass(act.priority);
+    div.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+        <div>
+          <span class="priority-badge">P${act.priority}</span>
+          <strong style="margin-left:0.5rem;">${act.name}</strong>
+          <div style="margin-top:0.4rem; font-size:0.875rem; color:var(--text-muted);">
+            ${act.duration} min · ${act.frequency}
+          </div>
+          ${act.notes ? `<div style="margin-top:0.4rem; font-size:0.8rem;">${act.notes}</div>` : ''}
+        </div>
+        <button class="btn" onclick="editActivity(${act.id})">Edit</button>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function openModal(activity = null) {
+  const modal = document.getElementById('activityModal');
+  const form = document.getElementById('activityForm');
+  document.getElementById('modalTitle').textContent = activity ? 'Edit Activity' : 'Add Activity';
+  document.getElementById('deleteActivityBtn').classList.toggle('hidden', !activity);
+
+  if (activity) {
+    document.getElementById('activityId').value = activity.id;
+    document.getElementById('activityName').value = activity.name;
+    document.getElementById('activityPriority').value = activity.priority;
+    document.getElementById('activityDuration').value = activity.duration;
+    document.getElementById('activityFrequency').value = activity.frequency;
+    document.getElementById('activityNotes').value = activity.notes || '';
+  } else {
+    form.reset();
+    document.getElementById('activityId').value = '';
+    document.getElementById('activityPriority').value = 5;
+    document.getElementById('activityDuration').value = 30;
+  }
+  modal.classList.remove('hidden');
+}
+
+function editActivity(id) {
+  const act = getActivity(id);
+  if (act) openModal(act);
+}
+
+function closeModal() {
+  document.getElementById('activityModal').classList.add('hidden');
+}
+
+function renderProgress() {
+  // Set default filter to this week if empty
+  if (!currentFilter.from) {
+    const now = new Date();
+    const weekStart = new Date(now);
+    weekStart.setDate(now.getDate() - now.getDay());
+    currentFilter.from = formatDate(weekStart);
+    currentFilter.to = todayKey();
+    document.getElementById('filterFrom').value = currentFilter.from;
+    document.getElementById('filterTo').value = currentFilter.to;
+  }
+
+  const logs = getLogsInRange(currentFilter.from, currentFilter.to);
+
+  // Overall stats
+  let totalMinutes = 0;
+  let totalSessions = 0;
+  let daysWithLogs = 0;
+  const activityMap = {};
+
+  state.activities.forEach(a => {
+    activityMap[a.id] = { name: a.name, priority: a.priority, times: 0, minutes: 0 };
+  });
+
+  logs.forEach(log => {
+    let dayHas = false;
+    (log.sessions || []).forEach(s => {
+      if (s.done && s.minutes > 0) {
+        dayHas = true;
+        totalMinutes += s.minutes;
+        totalSessions++;
+        if (activityMap[s.activityId]) {
+          activityMap[s.activityId].times++;
+          activityMap[s.activityId].minutes += s.minutes;
+        }
+      }
+    });
+    if (dayHas) daysWithLogs++;
+  });
+
+  document.getElementById('filteredStats').innerHTML = `
+    <div class="stat-card"><div class="stat-value">${totalMinutes}</div><div class="stat-label">Total Minutes</div></div>
+    <div class="stat-card"><div class="stat-value">${totalSessions}</div><div class="stat-label">Sessions</div></div>
+    <div class="stat-card"><div class="stat-value">${daysWithLogs}</div><div class="stat-label">Days Active</div></div>
+    <div class="stat-card"><div class="stat-value">${logs.length ? Math.round(totalMinutes / daysWithLogs) : 0}</div><div class="stat-label">Avg / Day</div></div>
+  `;
+
+  // Activity table
+  const tbody = document.querySelector('#activityStatsTable tbody');
+  tbody.innerHTML = '';
+  Object.values(activityMap)
+    .sort((a, b) => a.priority - b.priority)
+    .forEach(a => {
+      const pct = totalMinutes ? Math.round((a.minutes / totalMinutes) * 100) : 0;
+      const avg = a.times ? Math.round(a.minutes / a.times) : 0;
+      const tr = document.createElement('tr');
+      tr.className = 'activity-row';
+      tr.innerHTML = `
+        <td>${a.name}</td>
+        <td>P${a.priority}</td>
+        <td>${a.times}</td>
+        <td>${a.minutes}</td>
+        <td>${avg}</td>
+        <td>${pct}%</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+  // Weekly summary (simple list of recent weeks)
+  const weeklyEl = document.getElementById('weeklySummary');
+  weeklyEl.innerHTML = '<p style="color:var(--text-muted); font-size:0.875rem;">Based on selected range. Use filters above to change.</p>';
+  if (logs.length === 0) {
+    weeklyEl.innerHTML += '<p style="margin-top:0.5rem;">No data in this range yet.</p>';
+  }
+}
+
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', state.theme);
+  document.getElementById('themeToggle').textContent = state.theme === 'dark' ? '☀️' : '🌙';
+}
+
+// ===== EVENTS =====
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => showView(btn.dataset.view));
+});
+
+document.getElementById('dayType').addEventListener('change', () => {
+  const date = todayKey();
+  if (!state.logs[date]) state.logs[date] = { sessions: [] };
+  state.logs[date].dayType = document.getElementById('dayType').value;
+  saveState();
+  renderToday();
+});
+
+document.getElementById('addActivityBtn').addEventListener('click', () => openModal());
+document.getElementById('cancelModal').addEventListener('click', closeModal);
+document.getElementById('activityModal').addEventListener('click', (e) => {
+  if (e.target.id === 'activityModal') closeModal();
+});
+
+document.getElementById('activityForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const id = document.getElementById('activityId').value;
+  const data = {
+    name: document.getElementById('activityName').value.trim(),
+    priority: parseInt(document.getElementById('activityPriority').value),
+    duration: parseInt(document.getElementById('activityDuration').value),
+    frequency: document.getElementById('activityFrequency').value,
+    notes: document.getElementById('activityNotes').value.trim()
+  };
+  if (id) {
+    const idx = state.activities.findIndex(a => a.id === parseInt(id));
+    if (idx >= 0) state.activities[idx] = { ...state.activities[idx], ...data };
+  } else {
+    data.id = nextId();
+    state.activities.push(data);
+  }
+  saveState();
+  closeModal();
+  renderActivities();
+  if (!document.getElementById('view-today').classList.contains('hidden')) renderToday();
+});
+
+document.getElementById('deleteActivityBtn').addEventListener('click', () => {
+  const id = parseInt(document.getElementById('activityId').value);
+  if (confirm('Delete this activity?')) {
+    state.activities = state.activities.filter(a => a.id !== id);
+    saveState();
+    closeModal();
+    renderActivities();
+  }
+});
+
+document.getElementById('themeToggle').addEventListener('click', () => {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  saveState();
+  applyTheme();
+});
+
+// Progress filters
+document.getElementById('applyFilter').addEventListener('click', () => {
+  currentFilter.from = document.getElementById('filterFrom').value || null;
+  currentFilter.to = document.getElementById('filterTo').value || null;
+  renderProgress();
+});
+
+document.getElementById('thisWeekBtn').addEventListener('click', () => {
+  const now = new Date();
+  const weekStart = new Date(now);
+  weekStart.setDate(now.getDate() - now.getDay());
+  document.getElementById('filterFrom').value = formatDate(weekStart);
+  document.getElementById('filterTo').value = todayKey();
+  currentFilter.from = formatDate(weekStart);
+  currentFilter.to = todayKey();
+  renderProgress();
+});
+
+document.getElementById('last30Btn').addEventListener('click', () => {
+  const to = new Date();
+  const from = new Date();
+  from.setDate(to.getDate() - 30);
+  document.getElementById('filterFrom').value = formatDate(from);
+  document.getElementById('filterTo').value = formatDate(to);
+  currentFilter.from = formatDate(from);
+  currentFilter.to = formatDate(to);
+  renderProgress();
+});
+
+// Backup
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const data = JSON.stringify(state, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `shift-study-backup-${todayKey()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById('importFile').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const imported = JSON.parse(ev.target.result);
+      if (imported.activities && imported.logs) {
+        if (confirm('This will replace your current data. Continue?')) {
+          state.activities = imported.activities;
+          state.logs = imported.logs;
+          state.theme = imported.theme || state.theme;
+          saveState();
+          applyTheme();
+          alert('Data imported successfully.');
+          showView('progress');
+        }
+      } else {
+        alert('Invalid backup file.');
+      }
+    } catch (err) {
+      alert('Could not read the file.');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+// ===== INIT =====
+loadState();
+showView('today');
+</script>
+</body>
+</html>
